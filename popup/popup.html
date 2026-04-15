@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SF↔JIRA SyncAgent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         ONBOARDING — shown when not configured
+    ═══════════════════════════════════════════════════════════════════════ -->
+    <div id="onboarding" class="onboarding hidden">
+      <div class="onboarding-logo">⟲</div>
+      <div class="onboarding-title">SF↔JIRA SyncAgent</div>
+      <div class="onboarding-sub">AI-powered bidirectional sync</div>
+      <div class="onboarding-steps">
+        <div class="step"><span class="step-num">1</span>Get your Anthropic API key at <strong>console.anthropic.com</strong></div>
+        <div class="step"><span class="step-num">2</span>Get your JIRA API token from <strong>Atlassian Account → Security</strong></div>
+        <div class="step"><span class="step-num">3</span>Get your Salesforce security token from <strong>Profile → Reset Security Token</strong></div>
+      </div>
+      <button id="onboarding-setup-btn" class="btn btn-primary btn-full">
+        ⚙ Open Settings to configure
+      </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         MAIN APP — shown when configured
+    ═══════════════════════════════════════════════════════════════════════ -->
+    <div id="main-app" class="hidden">
+
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <div class="logo-mark" id="logo-mark">⟲</div>
+          <div>
+            <div class="header-title">SyncAgent</div>
+            <div class="header-sub">SF ↔ JIRA</div>
+          </div>
+        </div>
+        <div class="header-right">
+          <div id="sync-status-dot" class="status-dot idle" title="Agent status"></div>
+          <button id="btn-sync"     class="btn btn-primary btn-sm" title="Run sync now">⟳</button>
+          <button id="btn-settings" class="btn btn-ghost btn-sm"   title="Settings">⚙</button>
+        </div>
+      </header>
+
+      <!-- Connection bar -->
+      <div class="conn-bar">
+        <div id="conn-sf"   class="conn-badge loading">☁ SF</div>
+        <div class="conn-sep">↔</div>
+        <div id="conn-jira" class="conn-badge loading">◈ JIRA</div>
+        <div class="conn-spacer"></div>
+        <div id="last-sync" class="last-sync-label">—</div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="tab-btn"        data-tab="records">Records <span id="badge-escalated" class="tab-badge hidden"></span></button>
+        <button class="tab-btn"        data-tab="logs">Logs</button>
+        <button class="tab-btn"        data-tab="chat">AI Chat <span class="live-dot"></span></button>
+      </nav>
+
+      <!-- ── Dashboard ── -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card blue">
+            <div class="stat-val" id="stat-total">—</div>
+            <div class="stat-lbl">Pairs</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-val" id="stat-active">—</div>
+            <div class="stat-lbl">Active</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-val" id="stat-escalated">—</div>
+            <div class="stat-lbl">Escalated</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-val" id="stat-closed">—</div>
+            <div class="stat-lbl">Auto-Closed</div>
+          </div>
+        </div>
+
+        <div class="section-title">Agent Rules</div>
+        <div class="rules-table" id="rules-table">
+          <div class="rule-row">
+            <span class="rule-icon" style="color:#4f8cff">⇄</span>
+            <span class="rule-name">Status Sync</span>
+            <span class="rule-desc">SF status ↔ JIRA transitions</span>
+            <span class="rule-count" id="rule-STATUS_SYNC">—</span>
+          </div>
+          <div class="rule-row">
+            <span class="rule-icon" style="color:#ffc840">↑</span>
+            <span class="rule-name">Priority Sync</span>
+            <span class="rule-desc">P1 → JIRA Highest</span>
+            <span class="rule-count" id="rule-PRIORITY_SYNC">—</span>
+          </div>
+          <div class="rule-row">
+            <span class="rule-icon" style="color:#1fd08a">💬</span>
+            <span class="rule-name">Comment Mirror</span>
+            <span class="rule-desc">1h window, both ways</span>
+            <span class="rule-count" id="rule-COMMENT_MIRROR">—</span>
+          </div>
+          <div class="rule-row">
+            <span class="rule-icon" style="color:#9b7fff">✓</span>
+            <span class="rule-name">Auto-Close</span>
+            <span class="rule-desc">JIRA Done → SF Closed</span>
+            <span class="rule-count" id="rule-AUTO_CLOSE">—</span>
+          </div>
+          <div class="rule-row">
+            <span class="rule-icon" style="color:#ff4d5a">⚠</span>
+            <span class="rule-name">Escalation</span>
+            <span class="rule-desc">&gt;48h stale → flag</span>
+            <span class="rule-count" id="rule-ESCALATION">—</span>
+          </div>
+        </div>
+
+        <div id="agent-summary-wrap" class="agent-summary hidden">
+          <div class="agent-label">🤖 Claude's last decision</div>
+          <div id="agent-summary-text" class="agent-text"></div>
+        </div>
+
+        <div id="error-banner" class="error-banner hidden">
+          <span id="error-banner-text"></span>
+          <button id="error-banner-dismiss" class="dismiss-btn">×</button>
+        </div>
+      </section>
+
+      <!-- ── Records ── -->
+      <section class="tab-panel" id="tab-records">
+        <div class="toolbar">
+          <input id="records-search" class="search-input" placeholder="Search SF ID or JIRA key…" />
+          <label class="filter-label">
+            <input type="checkbox" id="records-esc-only" />
+            <span>⚠ Escalated</span>
+          </label>
+        </div>
+        <div id="records-list" class="scrollable-list">
+          <div class="empty-state"><div class="empty-icon">≋</div>No records yet — run a sync first.</div>
+        </div>
+        <div class="list-footer">
+          <button id="btn-clear-records" class="btn btn-ghost btn-sm btn-danger-ghost">Clear all records</button>
+        </div>
+      </section>
+
+      <!-- ── Logs ── -->
+      <section class="tab-panel" id="tab-logs">
+        <div id="logs-list" class="scrollable-list">
+          <div class="empty-state"><div class="empty-icon">▦</div>No logs yet.</div>
+        </div>
+        <div class="list-footer">
+          <button id="btn-clear-logs" class="btn btn-ghost btn-sm btn-danger-ghost">Clear logs</button>
+        </div>
+      </section>
+
+      <!-- ── AI Chat ── -->
+      <section class="tab-panel" id="tab-chat">
+        <div id="chat-messages" class="chat-messages">
+          <div class="chat-msg assistant">
+            <span class="chat-avatar">🤖</span>
+            <div class="chat-bubble">Hi! I'm Claude — the AI powering this sync agent. Ask me anything about your Salesforce ↔ JIRA sync.</div>
+          </div>
+        </div>
+        <div class="chat-footer">
+          <div class="chat-input-row">
+            <input id="chat-input" class="chat-input" placeholder="Ask about sync status, errors, records…" />
+            <button id="chat-send" class="btn btn-primary btn-sm">→</button>
+          </div>
+          <button id="chat-clear" class="btn btn-ghost btn-sm" style="font-size:10px;padding:3px 8px;align-self:flex-end;">Clear history</button>
+        </div>
+      </section>
+
+    </div><!-- /#main-app -->
+  </div><!-- /#app -->
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

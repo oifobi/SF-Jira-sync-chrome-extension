@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SyncAgent — Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0b0d11; --bg2: #12151c; --bg3: #181c26; --bg4: #1f2535;
+      --border: #222840; --border2: #2d3555;
+      --text: #d8e0f0; --text2: #7a879e; --text3: #404a60;
+      --accent: #4f8cff; --green: #1fd08a; --red: #ff4d5a;
+      --mono: 'IBM Plex Mono', monospace; --sans: 'Sora', sans-serif;
+    }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; min-height: 100vh; }
+    .page { max-width: 680px; margin: 0 auto; padding: 40px 24px; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-title { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    .page-sub { font-size: 13px; color: var(--text3); margin-top: 4px; }
+
+    .section { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .section-head { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 11px; font-weight: 600; color: var(--text2); }
+    input, select { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 8px 10px; font-size: 12px; font-family: var(--sans); outline: none; width: 100%; transition: border-color 0.15s; }
+    input:focus, select:focus { border-color: var(--accent); }
+    input[type="password"] { letter-spacing: 0.1em; }
+
+    .rule-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .rule-row:last-child { border-bottom: none; }
+    .rule-info .rule-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .rule-info .rule-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .toggle { position: relative; display: inline-block; width: 38px; height: 21px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: var(--bg4); border-radius: 100px; cursor: pointer; transition: 0.2s; }
+    .toggle-slider::before { content: ''; position: absolute; width: 15px; height: 15px; left: 3px; bottom: 3px; background: var(--text3); border-radius: 50%; transition: 0.2s; }
+    .toggle input:checked + .toggle-slider { background: var(--green); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(17px); background: #fff; }
+
+    .status-mappings { display: flex; flex-direction: column; gap: 8px; }
+    .mapping-row { display: grid; grid-template-columns: 1fr 20px 1fr 28px; gap: 8px; align-items: center; }
+    .mapping-sep { text-align: center; color: var(--text3); font-size: 12px; }
+    .btn-remove { background: none; border: none; color: var(--red); cursor: pointer; font-size: 16px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+    .btn-remove:hover { background: rgba(255,77,90,0.1); }
+    .btn-add { background: transparent; border: 1px dashed var(--border2); color: var(--text2); border-radius: 6px; padding: 6px; font-size: 12px; cursor: pointer; width: 100%; margin-top: 4px; transition: all 0.15s; font-family: var(--sans); }
+    .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+    .footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid transparent; font-family: var(--sans); transition: all 0.15s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #2a5ccc; }
+    .btn-ghost { background: transparent; color: var(--text2); border-color: var(--border); }
+    .btn-ghost:hover { background: var(--bg3); color: var(--text); }
+
+    .alert { padding: 10px 14px; border-radius: 7px; font-size: 12px; margin-bottom: 16px; display: none; }
+    .alert.show { display: block; }
+    .alert-success { background: rgba(31,208,138,0.1); color: var(--green); border: 1px solid rgba(31,208,138,0.25); }
+    .alert-error { background: rgba(255,77,90,0.1); color: var(--red); border: 1px solid rgba(255,77,90,0.25); }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="page-header">
+      <div class="page-title">⟲ SyncAgent Settings</div>
+      <div class="page-sub">Configure your Salesforce ↔ JIRA AI sync agent</div>
+    </div>
+
+    <div id="alert" class="alert"></div>
+
+    <!-- Anthropic -->
+    <div class="section">
+      <div class="section-head">🤖 Claude AI (Anthropic)</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Anthropic API Key</label>
+          <input type="password" id="anthropicApiKey" placeholder="sk-ant-..." />
+        </div>
+        <div class="form-group">
+          <label>Sync Interval (minutes)</label>
+          <input type="number" id="syncIntervalMinutes" min="1" max="60" value="5" />
+        </div>
+        <div class="form-group">
+          <label>Sync Direction</label>
+          <select id="syncDirection">
+            <option value="BIDIRECTIONAL">↔ Bidirectional</option>
+            <option value="SF_TO_JIRA">→ Salesforce to JIRA</option>
+            <option value="JIRA_TO_SF">← JIRA to Salesforce</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Salesforce -->
+    <div class="section">
+      <div class="section-head">☁ Salesforce</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Login URL</label>
+          <input type="text" id="sf_loginUrl" value="https://login.salesforce.com" />
+        </div>
+        <div class="form-group">
+          <label>Object Type</label>
+          <select id="sf_objectType">
+            <option value="Case">Case</option>
+            <option value="Opportunity">Opportunity</option>
+            <option value="Lead">Lead</option>
+            <option value="Task">Task</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="sf_username" placeholder="you@org.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="sf_password" />
+        </div>
+        <div class="form-group full">
+          <label>Security Token</label>
+          <input type="password" id="sf_securityToken" placeholder="From SF Profile → Reset Security Token" />
+        </div>
+        <div class="form-group full">
+          <label>SOQL Filter <span style="color:#404a60;font-weight:400">(optional WHERE clause)</span></label>
+          <input type="text" id="sf_sfFilter" placeholder="e.g. Status = 'Open' AND Priority = 'High'" />
+        </div>
+      </div>
+    </div>
+
+    <!-- JIRA -->
+    <div class="section">
+      <div class="section-head">◈ JIRA / Atlassian</div>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>JIRA Base URL</label>
+          <input type="text" id="jira_baseUrl" placeholder="https://yourcompany.atlassian.net" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="jira_email" placeholder="you@company.com" />
+        </div>
+        <div class="form-group">
+          <label>API Token</label>
+          <input type="password" id="jira_apiToken" placeholder="From Atlassian Account Settings" />
+        </div>
+        <div class="form-group">
+          <label>Project Key</label>
+          <input type="text" id="jira_projectKey" placeholder="PROJ" />
+        </div>
+        <div class="form-group">
+          <label>Issue Type</label>
+          <select id="jira_issueType">
+            <option value="Task">Task</option>
+            <option value="Story">Story</option>
+            <option value="Bug">Bug</option>
+            <option value="Epic">Epic</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>JQL Filter <span style="color:#404a60;font-weight:400">(optional additional JQL)</span></label>
+          <input type="text" id="jira_jiraFilter" placeholder="e.g. labels = 'priority' AND assignee is not EMPTY" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent Rules -->
+    <div class="section">
+      <div class="section-head">⚡ Agent Rules</div>
+      <div id="rules-list">
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-name">Status Sync</div>
+            <div class="rule-desc">SF status ↔ JIRA transitions (bidirectional)</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="rule_statusSync" checked /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-name">Priority Sync</div>
+            <div class="rule-desc">SF P1/Critical/Urgent → JIRA Highest; posts escalation comment</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="rule_prioritySync" checked /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-name">Comment Mirror</div>
+            <div class="rule-desc">New comments synced both ways (1h window, deduped)</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="rule_commentMirror" checked /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-name">Auto-Close</div>
+            <div class="rule-desc">SF case closed when JIRA moves to Done</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="rule_autoClose" checked /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-name">Escalation</div>
+            <div class="rule-desc">Cases open longer than threshold with no JIRA progress get flagged</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="rule_escalation" checked /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="rule-row" id="esc-threshold-row">
+          <div class="rule-info">
+            <div class="rule-name">Escalation Threshold</div>
+            <div class="rule-desc">Hours before a stale record is escalated</div>
+          </div>
+          <input type="number" id="rule_escalationThresholdHours" value="48" min="1" max="720" style="width:70px; text-align:center;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Mappings -->
+    <div class="section">
+      <div class="section-head">↔ Status Mappings</div>
+      <div class="status-mappings" id="status-mappings"></div>
+      <button class="btn-add" id="btn-add-mapping">+ Add Mapping</button>
+    </div>
+
+    <!-- Save -->
+    <div class="footer">
+      <button class="btn btn-ghost" id="btn-test">Test Connections</button>
+      <button class="btn btn-primary" id="btn-save">Save Settings</button>
+    </div>
+  </div>
+
+  <script type="module">
+    function send(type, payload = {}) {
+      return new Promise(res => chrome.runtime.sendMessage({ type, ...payload }, r => res(r || {})));
+    }
+
+    const $ = id => document.getElementById(id);
+    const alert = $('alert');
+    let mappings = [];
+
+    function showAlert(msg, type = 'success') {
+      alert.className = `alert alert-${type} show`;
+      alert.textContent = msg;
+      setTimeout(() => alert.classList.remove('show'), 3500);
+    }
+
+    // ── Status mappings UI ───────────────────────────────────────────────────
+    function renderMappings() {
+      const el = $('status-mappings');
+      el.innerHTML = mappings.map((m, i) => `
+        <div class="mapping-row">
+          <input value="${m.sfStatus || ''}" placeholder="SF Status" data-i="${i}" data-field="sfStatus" />
+          <div class="mapping-sep">↔</div>
+          <input value="${m.jiraStatus || ''}" placeholder="JIRA Status" data-i="${i}" data-field="jiraStatus" />
+          <button class="btn-remove" data-i="${i}">×</button>
+        </div>
+      `).join('');
+
+      el.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          mappings[+e.target.dataset.i][e.target.dataset.field] = e.target.value;
+        });
+      });
+      el.querySelectorAll('.btn-remove').forEach(btn => {
+        btn.addEventListener('click', e => {
+          mappings.splice(+e.target.dataset.i, 1);
+          renderMappings();
+        });
+      });
+    }
+
+    $('btn-add-mapping').addEventListener('click', () => {
+      mappings.push({ sfStatus: '', jiraStatus: '' });
+      renderMappings();
+    });
+
+    // ── Load existing config ─────────────────────────────────────────────────
+    async function loadConfig() {
+      const { config = {} } = await send('GET_FULL_CONFIG');
+      const sf   = config.salesforce   || {};
+      const jira = config.jira         || {};
+      const rules = config.rules        || {};
+
+      $('anthropicApiKey').value       = config.anthropicApiKey || '';
+      $('syncIntervalMinutes').value   = config.syncIntervalMinutes || 5;
+      $('syncDirection').value         = config.syncDirection || 'BIDIRECTIONAL';
+
+      $('sf_loginUrl').value           = sf.loginUrl      || 'https://login.salesforce.com';
+      $('sf_objectType').value         = sf.objectType    || 'Case';
+      $('sf_username').value           = sf.username      || '';
+      $('sf_password').value           = sf.password      || '';
+      $('sf_securityToken').value      = sf.securityToken || '';
+      $('sf_sfFilter').value           = sf.sfFilter      || '';
+
+      $('jira_baseUrl').value          = jira.baseUrl     || '';
+      $('jira_email').value            = jira.email       || '';
+      $('jira_apiToken').value         = jira.apiToken    || '';
+      $('jira_projectKey').value       = jira.projectKey  || '';
+      $('jira_issueType').value        = jira.issueType   || 'Task';
+      $('jira_jiraFilter').value       = jira.jiraFilter  || '';
+
+      $('rule_statusSync').checked               = rules.statusSync   !== false;
+      $('rule_prioritySync').checked             = rules.prioritySync !== false;
+      $('rule_commentMirror').checked            = rules.commentMirror !== false;
+      $('rule_autoClose').checked                = rules.autoClose    !== false;
+      $('rule_escalation').checked               = rules.escalation   !== false;
+      $('rule_escalationThresholdHours').value   = rules.escalationThresholdHours || 48;
+
+      mappings = config.statusMappings?.length
+        ? config.statusMappings
+        : [
+            { sfStatus: 'Open',        jiraStatus: 'To Do'       },
+            { sfStatus: 'In Progress', jiraStatus: 'In Progress' },
+            { sfStatus: 'Closed',      jiraStatus: 'Done'        },
+          ];
+      renderMappings();
+    }
+
+    // ── Save ─────────────────────────────────────────────────────────────────
+    $('btn-save').addEventListener('click', async () => {
+      const payload = {
+        anthropicApiKey:     $('anthropicApiKey').value.trim(),
+        syncIntervalMinutes: parseInt($('syncIntervalMinutes').value, 10) || 5,
+        syncDirection:       $('syncDirection').value,
+        salesforce: {
+          loginUrl:      $('sf_loginUrl').value.trim(),
+          objectType:    $('sf_objectType').value,
+          username:      $('sf_username').value.trim(),
+          password:      $('sf_password').value,
+          securityToken: $('sf_securityToken').value.trim(),
+          sfFilter:      $('sf_sfFilter').value.trim(),
+        },
+        jira: {
+          baseUrl:    $('jira_baseUrl').value.trim().replace(/\/$/, ''),
+          email:      $('jira_email').value.trim(),
+          apiToken:   $('jira_apiToken').value.trim(),
+          projectKey: $('jira_projectKey').value.trim().toUpperCase(),
+          issueType:  $('jira_issueType').value,
+          jiraFilter: $('jira_jiraFilter').value.trim(),
+        },
+        rules: {
+          statusSync:               $('rule_statusSync').checked,
+          prioritySync:             $('rule_prioritySync').checked,
+          commentMirror:            $('rule_commentMirror').checked,
+          autoClose:                $('rule_autoClose').checked,
+          escalation:               $('rule_escalation').checked,
+          escalationThresholdHours: parseInt($('rule_escalationThresholdHours').value, 10) || 48,
+        },
+        statusMappings: mappings.filter(m => m.sfStatus && m.jiraStatus),
+      };
+
+      const { ok, error } = await send('SAVE_CONFIG', { payload });
+      if (ok) showAlert('✓ Settings saved!', 'success');
+      else    showAlert(`✕ ${error || 'Save failed'}`, 'error');
+    });
+
+    // ── Test connections ──────────────────────────────────────────────────────
+    $('btn-test').addEventListener('click', async () => {
+      $('btn-test').textContent = 'Testing…';
+      $('btn-test').disabled = true;
+      const { salesforce, jira } = await send('TEST_CONNECTIONS');
+      $('btn-test').textContent = 'Test Connections';
+      $('btn-test').disabled = false;
+
+      const sfMsg   = salesforce?.connected ? '☁ SF: Connected' : `☁ SF: ${salesforce?.error || 'Failed'}`;
+      const jiraMsg = jira?.connected       ? '◈ JIRA: Connected' : `◈ JIRA: ${jira?.error || 'Failed'}`;
+      const allOk   = salesforce?.connected && jira?.connected;
+      showAlert(`${sfMsg}\n${jiraMsg}`, allOk ? 'success' : 'error');
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
